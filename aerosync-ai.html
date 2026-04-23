@@ -1,0 +1,1606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AeroSync AI — Intelligent Polling & Decision Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+  :root {
+    --primary: #1a9c7a;
+    --primary-dark: #0f6e56;
+    --primary-light: #e1f5ee;
+    --primary-mid: #5dcaa5;
+    --accent-orange: #f97316;
+    --accent-blue: #3b82f6;
+    --bg-main: #f0f7f5;
+    --bg-white: #ffffff;
+    --bg-sidebar: #ffffff;
+    --text-dark: #1a2e2b;
+    --text-mid: #4b6b65;
+    --text-muted: #8aa09c;
+    --border: #d1e8e2;
+    --shadow-sm: 0 1px 4px rgba(0,0,0,0.06);
+    --shadow-md: 0 4px 16px rgba(0,0,0,0.08);
+    --shadow-lg: 0 8px 32px rgba(0,0,0,0.12);
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --radius-xl: 24px;
+    --sidebar-w: 240px;
+    --topbar-h: 64px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg-main); color: var(--text-dark); min-height: 100vh; overflow-x: hidden; }
+
+  /* ===== TOAST ===== */
+  #toast { position: fixed; bottom: 32px; right: 32px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+  .toast-msg { background: var(--text-dark); color: #fff; padding: 12px 20px; border-radius: var(--radius-md); font-size: 14px; font-weight: 500; box-shadow: var(--shadow-lg); animation: slideUp 0.3s ease; }
+  @keyframes slideUp { from { opacity:0; transform: translateY(20px); } to { opacity:1; transform: translateY(0); } }
+
+  /* ===== AUTH PAGES ===== */
+  #auth-screen { display: none; position: fixed; inset: 0; z-index: 1000; }
+  #auth-screen.active { display: flex; }
+  .auth-bg { width: 100%; height: 100%; background: linear-gradient(135deg, #e8f8f3 0%, #d1f0e6 40%, #b8e8d8 100%); display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .auth-blobs { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .blob { position: absolute; border-radius: 50%; }
+  .blob-1 { width: 200px; height: 200px; background: #5dcaa5; opacity: 0.3; bottom: 10%; left: 3%; }
+  .blob-2 { width: 140px; height: 140px; background: #6b8af7; opacity: 0.25; bottom: 25%; left: 8%; }
+  .blob-3 { width: 100px; height: 100px; background: #f97316; opacity: 0.2; bottom: 5%; right: 35%; }
+  .blob-4 { width: 180px; height: 120px; background: #5dcaa5; opacity: 0.2; top: 5%; right: 5%; border-radius: 60%; }
+  .auth-step-bar { position: absolute; top: 0; left: 0; right: 0; height: 4px; background: #d1e8e2; }
+  .auth-step-fill { height: 100%; background: linear-gradient(90deg, var(--primary), var(--primary-mid)); border-radius: 0 2px 2px 0; transition: width 0.5s ease; }
+  .auth-step-label { position: absolute; top: 16px; right: 24px; font-size: 13px; color: var(--text-muted); }
+  .auth-layout { display: flex; align-items: center; justify-content: center; gap: 80px; width: 100%; max-width: 1000px; position: relative; z-index: 1; }
+  .auth-left { flex: 1; max-width: 380px; }
+  .auth-left h1 { font-family: 'DM Serif Display', serif; font-size: 42px; line-height: 1.15; color: var(--text-dark); margin-bottom: 12px; }
+  .auth-left p { font-size: 16px; color: var(--text-mid); }
+  .auth-card { background: var(--bg-white); border-radius: var(--radius-xl); padding: 36px; width: 420px; box-shadow: var(--shadow-lg); }
+  .field-group { margin-bottom: 20px; }
+  .field-group label { display: block; font-size: 13px; font-weight: 600; color: var(--text-mid); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .field-wrap { position: relative; }
+  .field-wrap input { width: 100%; padding: 12px 40px 12px 16px; border: 1.5px solid var(--border); border-radius: var(--radius-md); font-family: 'DM Sans', sans-serif; font-size: 15px; color: var(--text-dark); background: var(--bg-white); transition: border-color 0.2s; outline: none; }
+  .field-wrap input:focus { border-color: var(--primary); }
+  .field-wrap input.valid { border-color: var(--primary); }
+  .field-check { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--primary); font-size: 18px; display: none; }
+  .field-wrap input.valid + .field-check { display: block; }
+  .eye-btn { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--text-muted); font-size: 18px; }
+  .pw-strength { margin-top: 8px; }
+  .pw-bar-track { height: 6px; background: #e5e7eb; border-radius: 3px; overflow: hidden; }
+  .pw-bar-fill { height: 100%; border-radius: 3px; transition: width 0.3s, background 0.3s; }
+  .pw-labels { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+  .pw-strength-label { font-size: 12px; color: var(--primary); font-weight: 600; margin-top: 4px; }
+  .checkbox-row { display: flex; align-items: flex-start; gap: 10px; }
+  .checkbox-row input[type="checkbox"] { margin-top: 2px; accent-color: var(--primary); width: 16px; height: 16px; cursor: pointer; }
+  .checkbox-row label { font-size: 13px; color: var(--text-mid); }
+  .checkbox-row a { color: var(--primary); text-decoration: none; font-weight: 500; }
+  .btn-primary { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 14px; background: linear-gradient(135deg, var(--primary-dark), var(--primary)); color: #fff; border: none; border-radius: var(--radius-md); font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 600; cursor: pointer; transition: opacity 0.2s, transform 0.1s; margin: 20px 0 16px; }
+  .btn-primary:hover { opacity: 0.92; }
+  .btn-primary:active { transform: scale(0.98); }
+  .btn-primary .arrow { font-size: 18px; }
+  .divider { display: flex; align-items: center; gap: 12px; color: var(--text-muted); font-size: 13px; margin-bottom: 16px; }
+  .divider::before, .divider::after { content:''; flex:1; height: 1px; background: var(--border); }
+  .btn-google { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; padding: 12px; background: var(--bg-white); border: 1.5px solid var(--border); border-radius: var(--radius-md); font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 500; color: var(--text-dark); cursor: pointer; transition: border-color 0.2s, background 0.2s; }
+  .btn-google:hover { border-color: var(--primary); background: var(--primary-light); }
+  .google-icon { font-size: 20px; }
+  .auth-switch { text-align: center; margin-top: 20px; font-size: 14px; color: var(--text-mid); }
+  .auth-switch a { color: var(--primary); text-decoration: none; font-weight: 600; }
+  .auth-logo { display: flex; align-items: center; gap: 10px; margin-bottom: 32px; }
+  .auth-logo .logo-icon { width: 36px; height: 36px; }
+  .auth-logo span { font-size: 20px; font-weight: 700; color: var(--text-dark); }
+  .form-error { color: #e24b4a; font-size: 12px; margin-top: 6px; display: none; }
+  .form-error.show { display: block; }
+
+  /* ===== MAIN APP ===== */
+  #app { display: none; min-height: 100vh; }
+  #app.active { display: flex; }
+
+  /* ===== SIDEBAR ===== */
+  .sidebar { width: var(--sidebar-w); background: var(--bg-white); border-right: 1px solid var(--border); display: flex; flex-direction: column; position: fixed; top: 0; left: 0; height: 100vh; z-index: 100; }
+  .sidebar-logo { display: flex; align-items: center; gap: 10px; padding: 20px 20px 16px; border-bottom: 1px solid var(--border); }
+  .logo-icon-svg { width: 32px; height: 32px; }
+  .sidebar-logo-text { font-size: 17px; font-weight: 700; color: var(--text-dark); }
+  .sidebar-logo-text span { color: var(--primary); }
+  .sidebar-nav { flex: 1; padding: 12px 12px; overflow-y: auto; }
+  .nav-label { font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; padding: 8px 8px 4px; }
+  .nav-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: var(--radius-md); cursor: pointer; font-size: 14px; font-weight: 500; color: var(--text-mid); transition: all 0.18s; margin-bottom: 2px; }
+  .nav-item:hover { background: var(--primary-light); color: var(--primary); }
+  .nav-item.active { background: var(--primary); color: #fff; }
+  .nav-item.active .nav-icon { color: #fff; }
+  .nav-icon { font-size: 18px; width: 22px; text-align: center; }
+  .sidebar-bottom { padding: 16px 12px; border-top: 1px solid var(--border); }
+  .new-poll-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 12px; background: linear-gradient(135deg, var(--primary-dark), var(--primary)); color: #fff; border: none; border-radius: var(--radius-md); font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 600; cursor: pointer; transition: opacity 0.2s; }
+  .new-poll-btn:hover { opacity: 0.9; }
+
+  /* ===== TOPBAR ===== */
+  .topbar { height: var(--topbar-h); background: var(--bg-white); border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 16px; padding: 0 24px; position: fixed; top: 0; left: var(--sidebar-w); right: 0; z-index: 99; }
+  .topbar-search { flex: 1; max-width: 420px; position: relative; }
+  .topbar-search input { width: 100%; padding: 9px 16px 9px 40px; border: 1.5px solid var(--border); border-radius: var(--radius-xl); font-family: 'DM Sans', sans-serif; font-size: 14px; background: var(--bg-main); color: var(--text-dark); outline: none; transition: border-color 0.2s; }
+  .topbar-search input:focus { border-color: var(--primary); background: #fff; }
+  .topbar-search .search-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-size: 16px; }
+  .topbar-right { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+  .notif-btn { position: relative; width: 38px; height: 38px; border-radius: 50%; background: var(--bg-main); border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 18px; color: var(--text-mid); transition: background 0.2s; }
+  .notif-btn:hover { background: var(--primary-light); color: var(--primary); }
+  .notif-badge { position: absolute; top: 4px; right: 4px; width: 16px; height: 16px; background: #f97316; border-radius: 50%; font-size: 10px; color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  .user-menu { display: flex; align-items: center; gap: 10px; cursor: pointer; padding: 6px 12px; border-radius: var(--radius-xl); border: 1.5px solid var(--border); background: var(--bg-white); transition: border-color 0.2s; }
+  .user-menu:hover { border-color: var(--primary); }
+  .user-avatar { width: 30px; height: 30px; border-radius: 50%; background: linear-gradient(135deg, var(--primary), var(--primary-mid)); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: #fff; }
+  .user-name { font-size: 14px; font-weight: 600; color: var(--text-dark); }
+  .user-caret { font-size: 12px; color: var(--text-muted); }
+  .health-bar { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-mid); }
+  .health-track { width: 120px; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .health-fill { height: 100%; background: linear-gradient(90deg, var(--primary), var(--primary-mid)); border-radius: 3px; }
+
+  /* ===== MAIN CONTENT ===== */
+  .main-content { margin-left: var(--sidebar-w); margin-top: var(--topbar-h); flex: 1; padding: 28px 28px; min-height: calc(100vh - var(--topbar-h)); }
+  .page { display: none; }
+  .page.active { display: block; }
+  .page-header { margin-bottom: 28px; }
+  .page-header h1 { font-family: 'DM Serif Display', serif; font-size: 30px; color: var(--text-dark); margin-bottom: 4px; }
+  .page-header p { font-size: 15px; color: var(--text-mid); }
+
+  /* ===== STAT CARDS ===== */
+  .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }
+  .stat-card { background: var(--bg-white); border-radius: var(--radius-lg); padding: 20px 24px; border: 1px solid var(--border); box-shadow: var(--shadow-sm); position: relative; overflow: hidden; }
+  .stat-card-icon { width: 44px; height: 44px; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; font-size: 22px; margin-bottom: 12px; }
+  .stat-card-icon.green { background: #e1f5ee; }
+  .stat-card-icon.orange { background: #fff3e0; }
+  .stat-card-icon.blue { background: #e3f0ff; }
+  .stat-card h3 { font-size: 13px; color: var(--text-muted); font-weight: 500; margin-bottom: 4px; }
+  .stat-card .stat-value { font-size: 32px; font-weight: 700; color: var(--text-dark); line-height: 1; margin-bottom: 8px; }
+  .stat-card .stat-trend { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+  .trend-up { color: var(--primary); font-weight: 600; }
+  .trend-sparkline { flex: 1; height: 40px; }
+  .stat-card-border-green { border-top: 3px solid var(--primary); }
+  .stat-card-border-orange { border-top: 3px solid var(--accent-orange); }
+  .stat-card-border-blue { border-top: 3px solid var(--accent-blue); }
+
+  /* ===== DASHBOARD GRID ===== */
+  .dash-grid { display: grid; grid-template-columns: 1fr 340px; gap: 20px; }
+  .card { background: var(--bg-white); border-radius: var(--radius-lg); padding: 24px; border: 1px solid var(--border); box-shadow: var(--shadow-sm); }
+  .card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .card-title { font-size: 16px; font-weight: 600; color: var(--text-dark); }
+  .card-action { font-size: 13px; color: var(--primary); cursor: pointer; font-weight: 500; padding: 6px 12px; border: 1px solid var(--primary); border-radius: var(--radius-xl); transition: all 0.18s; }
+  .card-action:hover { background: var(--primary); color: #fff; }
+
+  /* ===== POLLS TABLE ===== */
+  .poll-table { width: 100%; }
+  .poll-table-header { display: grid; grid-template-columns: 1fr 120px 100px 120px; gap: 8px; padding: 8px 12px; font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid var(--border); }
+  .poll-row { display: grid; grid-template-columns: 1fr 120px 100px 120px; gap: 8px; align-items: center; padding: 14px 12px; border-bottom: 1px solid var(--border); transition: background 0.15s; }
+  .poll-row:last-child { border-bottom: none; }
+  .poll-row:hover { background: var(--bg-main); border-radius: var(--radius-md); }
+  .poll-name { font-size: 14px; font-weight: 500; color: var(--text-dark); }
+  .poll-meta { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  .status-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: var(--radius-xl); font-size: 12px; font-weight: 600; }
+  .status-pill::before { content: ''; width: 6px; height: 6px; border-radius: 50%; }
+  .status-active { background: #e1f5ee; color: var(--primary-dark); }
+  .status-active::before { background: var(--primary); }
+  .status-closed { background: #f3f4f6; color: #6b7280; }
+  .status-closed::before { background: #9ca3af; }
+  .status-draft { background: #fef3c7; color: #92400e; }
+  .status-draft::before { background: #f59e0b; }
+  .progress-wrap { display: flex; align-items: center; gap: 8px; }
+  .progress-bar { flex: 1; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--primary-dark), var(--primary-mid)); border-radius: 3px; }
+  .progress-pct { font-size: 12px; font-weight: 600; color: var(--text-mid); }
+  .action-btn { padding: 6px 12px; border-radius: var(--radius-md); font-size: 12px; font-weight: 600; cursor: pointer; border: 1.5px solid; transition: all 0.18s; }
+  .btn-view { background: var(--bg-white); border-color: var(--primary); color: var(--primary); }
+  .btn-view:hover { background: var(--primary); color: #fff; }
+  .btn-edit { background: var(--bg-white); border-color: var(--border); color: var(--text-mid); }
+  .btn-edit:hover { border-color: var(--primary); color: var(--primary); }
+
+  /* ===== QUICK ACTIONS ===== */
+  .quick-actions { display: flex; flex-direction: column; gap: 10px; }
+  .qa-btn { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-radius: var(--radius-md); font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.18s; border: 1.5px solid var(--border); background: var(--bg-white); color: var(--text-dark); width: 100%; text-align: left; }
+  .qa-btn:first-child { background: linear-gradient(135deg, var(--primary-dark), var(--primary)); color: #fff; border-color: transparent; font-weight: 600; }
+  .qa-btn:first-child:hover { opacity: 0.9; }
+  .qa-btn:not(:first-child):hover { border-color: var(--primary); color: var(--primary); background: var(--primary-light); }
+  .qa-icon { font-size: 16px; }
+
+  /* ===== FILTER DROPDOWN ===== */
+  .filter-select { padding: 6px 12px; border: 1px solid var(--border); border-radius: var(--radius-xl); font-family: 'DM Sans', sans-serif; font-size: 13px; color: var(--text-mid); background: var(--bg-white); outline: none; cursor: pointer; }
+
+  /* ===== CREATE POLL PAGE ===== */
+  .create-poll-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .cp-section-label { font-size: 11px; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 16px; }
+  .cp-field { margin-bottom: 20px; }
+  .cp-field label { display: block; font-size: 13px; font-weight: 600; color: var(--text-mid); margin-bottom: 8px; }
+  .cp-input { width: 100%; padding: 11px 14px; border: 1.5px solid var(--border); border-radius: var(--radius-md); font-family: 'DM Sans', sans-serif; font-size: 14px; color: var(--text-dark); outline: none; background: var(--bg-white); transition: border-color 0.2s; }
+  .cp-input:focus { border-color: var(--primary); }
+  .add-q-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 12px; border: 2px dashed var(--primary); background: var(--primary-light); border-radius: var(--radius-md); font-size: 14px; font-weight: 600; color: var(--primary); cursor: pointer; transition: all 0.18s; margin-bottom: 20px; }
+  .add-q-btn:hover { background: var(--primary); color: #fff; border-style: solid; }
+  .question-block { background: var(--bg-white); border: 1.5px solid var(--border); border-radius: var(--radius-md); padding: 16px; margin-bottom: 12px; position: relative; }
+  .question-block .drag-handle { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); color: var(--text-muted); cursor: grab; font-size: 16px; }
+  .question-block .del-q { position: absolute; right: 12px; top: 12px; background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 18px; transition: color 0.2s; }
+  .question-block .del-q:hover { color: #e24b4a; }
+  .q-type-select { padding: 8px 12px; border: 1.5px solid var(--border); border-radius: var(--radius-md); font-family: 'DM Sans', sans-serif; font-size: 13px; color: var(--text-mid); background: var(--bg-white); outline: none; cursor: pointer; margin-top: 8px; }
+  .q-options-container { margin-top: 12px; }
+  .q-option-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .q-option-row input { flex: 1; padding: 8px 12px; border: 1.5px solid var(--border); border-radius: var(--radius-md); font-family: 'DM Sans', sans-serif; font-size: 13px; color: var(--text-dark); outline: none; transition: border-color 0.2s; }
+  .q-option-row input:focus { border-color: var(--primary); }
+  .add-option-btn { font-size: 13px; color: var(--primary); background: none; border: none; cursor: pointer; font-weight: 500; padding: 4px 0; }
+  .toggle-wrap { display: flex; align-items: center; justify-content: space-between; }
+  .toggle-label { font-size: 14px; font-weight: 500; color: var(--text-dark); }
+  .toggle { position: relative; width: 48px; height: 26px; }
+  .toggle input { opacity: 0; width: 0; height: 0; }
+  .toggle-slider { position: absolute; inset: 0; background: var(--border); border-radius: 13px; cursor: pointer; transition: background 0.3s; }
+  .toggle-slider::before { content: ''; position: absolute; width: 20px; height: 20px; border-radius: 50%; background: #fff; top: 3px; left: 3px; transition: transform 0.3s; box-shadow: var(--shadow-sm); }
+  .toggle input:checked + .toggle-slider { background: var(--primary); }
+  .toggle input:checked + .toggle-slider::before { transform: translateX(22px); }
+  .toggle-sub-label { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  .cp-actions { display: flex; gap: 12px; margin-top: 24px; }
+  .btn-draft { padding: 12px 24px; background: var(--bg-white); border: 1.5px solid var(--border); border-radius: var(--radius-md); font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 600; color: var(--text-mid); cursor: pointer; transition: all 0.18s; }
+  .btn-draft:hover { border-color: var(--primary); color: var(--primary); }
+  .btn-publish { display: flex; align-items: center; gap: 8px; padding: 12px 24px; background: linear-gradient(135deg, var(--primary-dark), var(--primary)); color: #fff; border: none; border-radius: var(--radius-md); font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 700; cursor: pointer; transition: opacity 0.2s; }
+  .btn-publish:hover { opacity: 0.9; }
+  .preview-card { background: var(--bg-white); border-radius: var(--radius-lg); padding: 24px; border: 1px solid var(--border); }
+  .preview-card .preview-label { font-size: 11px; color: var(--primary); font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 4px; }
+  .preview-title { font-size: 22px; font-weight: 700; color: var(--text-dark); margin-bottom: 16px; }
+  .preview-q { margin-bottom: 16px; }
+  .preview-q-label { font-size: 13px; color: var(--text-muted); margin-bottom: 6px; }
+  .preview-q-title { font-size: 15px; font-weight: 500; color: var(--text-dark); margin-bottom: 10px; }
+  .preview-radio { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 14px; color: var(--text-mid); }
+  .preview-radio input { accent-color: var(--primary); }
+  .preview-settings { border-top: 1px solid var(--border); padding-top: 16px; margin-top: 16px; }
+  .preview-setting-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; font-size: 14px; }
+  .preview-setting-label { font-weight: 700; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); }
+  .preview-setting-val { font-size: 13px; color: var(--text-mid); }
+  .preview-date-input { padding: 8px 12px; border: 1.5px solid var(--border); border-radius: var(--radius-md); font-family: 'DM Sans', sans-serif; font-size: 13px; color: var(--text-mid); width: 100%; }
+
+  /* ===== VOTING PAGE ===== */
+  .vote-layout { display: flex; gap: 40px; align-items: flex-start; }
+  .vote-left { flex: 0 0 340px; }
+  .vote-left h1 { font-family: 'DM Serif Display', serif; font-size: 36px; line-height: 1.2; color: var(--text-dark); margin-bottom: 16px; }
+  .vote-left p { font-size: 15px; color: var(--text-mid); }
+  .vote-card { background: var(--bg-white); border-radius: var(--radius-xl); padding: 32px; border: 1px solid var(--border); box-shadow: var(--shadow-md); flex: 1; }
+  .vote-step-label { font-size: 13px; color: var(--text-muted); margin-bottom: 16px; }
+  .vote-step-bar { height: 6px; background: var(--border); border-radius: 3px; margin-bottom: 24px; overflow: hidden; }
+  .vote-step-fill { height: 100%; background: linear-gradient(90deg, var(--primary-dark), var(--primary-mid)); border-radius: 3px; transition: width 0.4s ease; }
+  .vote-poll-title { font-size: 20px; font-weight: 700; color: var(--text-dark); padding-bottom: 16px; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
+  .vote-q-num { font-size: 13px; color: var(--text-muted); margin-bottom: 6px; }
+  .vote-q-text { font-size: 17px; font-weight: 600; color: var(--text-dark); margin-bottom: 20px; }
+  .vote-options { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+  .vote-option { display: flex; align-items: center; gap: 12px; padding: 16px; border: 2px solid var(--border); border-radius: var(--radius-md); cursor: pointer; transition: all 0.2s; }
+  .vote-option:hover { border-color: var(--primary); background: var(--primary-light); }
+  .vote-option.selected { border-color: var(--primary); background: var(--primary); color: #fff; }
+  .vote-option.selected .option-letter { background: rgba(255,255,255,0.3); color: #fff; }
+  .option-letter { width: 30px; height: 30px; border-radius: 50%; background: var(--border); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: var(--text-mid); flex-shrink: 0; transition: all 0.2s; }
+  .option-text { font-size: 14px; font-weight: 500; }
+  .vote-select-hint { font-size: 13px; color: var(--text-muted); margin-bottom: 16px; }
+  .btn-submit-vote { width: 100%; padding: 14px; background: linear-gradient(135deg, var(--primary-dark), var(--primary)); color: #fff; border: none; border-radius: var(--radius-md); font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 700; cursor: pointer; transition: opacity 0.2s; }
+  .btn-submit-vote:hover { opacity: 0.9; }
+  .vote-confirm { background: var(--primary-light); border: 1.5px solid var(--primary); border-radius: var(--radius-md); padding: 16px 24px; text-align: center; font-size: 14px; font-weight: 500; color: var(--primary-dark); display: none; margin-top: 16px; }
+  .vote-confirm.show { display: block; }
+  .vote-support { font-size: 13px; color: var(--text-muted); margin-top: 12px; }
+  .vote-support a { color: var(--primary); text-decoration: none; font-weight: 500; }
+
+  /* ===== ANALYTICS PAGE ===== */
+  .analytics-topbar { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; }
+  .filter-btn { display: flex; align-items: center; gap: 6px; padding: 8px 14px; border: 1.5px solid var(--border); border-radius: var(--radius-xl); font-size: 13px; color: var(--text-mid); background: var(--bg-white); cursor: pointer; transition: all 0.18s; font-family: 'DM Sans', sans-serif; }
+  .filter-btn:hover { border-color: var(--primary); color: var(--primary); }
+  .filter-btn.active { border-color: var(--primary); color: var(--primary); background: var(--primary-light); }
+  .export-btn { display: flex; align-items: center; gap: 8px; padding: 9px 18px; background: linear-gradient(135deg, var(--primary-dark), var(--primary)); color: #fff; border: none; border-radius: var(--radius-xl); font-size: 13px; font-weight: 600; cursor: pointer; transition: opacity 0.2s; margin-left: auto; font-family: 'DM Sans', sans-serif; }
+  .export-btn:hover { opacity: 0.9; }
+  .live-update { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-mid); }
+  .live-dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--primary); animation: livePulse 1.5s infinite; }
+  @keyframes livePulse { 0%,100%{ opacity:1;transform:scale(1); } 50%{ opacity:0.5;transform:scale(0.85); } }
+  .analytics-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }
+  .analytics-charts { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+  .analytics-bottom { display: grid; grid-template-columns: 220px 220px 1fr; gap: 20px; }
+  .chart-card { background: var(--bg-white); border-radius: var(--radius-lg); padding: 20px; border: 1px solid var(--border); }
+  .chart-card h3 { font-size: 15px; font-weight: 600; color: var(--text-dark); margin-bottom: 16px; }
+  .data-table { width: 100%; border-collapse: collapse; }
+  .data-table th { text-align: left; font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; padding: 8px 12px; border-bottom: 1px solid var(--border); }
+  .data-table th .sort-icon { color: var(--text-muted); }
+  .data-table td { padding: 10px 12px; font-size: 13px; color: var(--text-dark); border-bottom: 1px solid var(--border); }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover td { background: var(--bg-main); }
+  .pagination { display: flex; align-items: center; justify-content: center; gap: 8px; padding-top: 12px; }
+  .page-btn { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; cursor: pointer; border: 1px solid var(--border); background: var(--bg-white); color: var(--text-mid); transition: all 0.15s; }
+  .page-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .page-btn:hover:not(.active) { border-color: var(--primary); color: var(--primary); }
+
+  /* ===== TEAM PAGE ===== */
+  .team-layout { display: grid; grid-template-columns: 1fr 280px; gap: 24px; }
+  .invite-row { display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: end; margin-bottom: 28px; }
+  .role-select-group { display: flex; align-items: center; gap: 0; border: 1.5px solid var(--border); border-radius: var(--radius-md); overflow: hidden; }
+  .role-btn { padding: 10px 16px; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; cursor: pointer; background: var(--bg-white); color: var(--text-mid); border: none; border-right: 1px solid var(--border); transition: all 0.18s; }
+  .role-btn:last-child { border-right: none; }
+  .role-btn.active { background: var(--primary); color: #fff; }
+  .invite-btn-teal { display: flex; align-items: center; gap: 8px; padding: 10px 18px; background: linear-gradient(135deg, var(--primary-dark), var(--primary)); color: #fff; border: none; border-radius: var(--radius-md); font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: opacity 0.2s; }
+  .invite-btn-teal:hover { opacity: 0.9; }
+  .member-table { width: 100%; }
+  .member-row { display: grid; grid-template-columns: 2fr 100px 120px 100px 1fr; gap: 8px; align-items: center; padding: 14px 12px; border-bottom: 1px solid var(--border); transition: background 0.15s; }
+  .member-row:hover { background: var(--bg-main); border-radius: var(--radius-md); }
+  .member-row.header { padding: 8px 12px; border-bottom: 2px solid var(--border); }
+  .member-row.header span { font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .member-info { display: flex; align-items: center; gap: 12px; }
+  .member-avatar { width: 38px; height: 38px; border-radius: 50%; background: linear-gradient(135deg, var(--primary), var(--primary-mid)); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: #fff; flex-shrink: 0; overflow: hidden; }
+  .member-avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .member-name-wrap { }
+  .member-name { font-size: 14px; font-weight: 600; color: var(--text-dark); display: flex; align-items: center; gap: 6px; }
+  .member-verified { color: var(--primary); font-size: 14px; }
+  .member-email { font-size: 12px; color: var(--text-muted); }
+  .role-pill { display: inline-block; padding: 4px 12px; border-radius: var(--radius-xl); font-size: 12px; font-weight: 600; }
+  .role-admin { background: var(--primary); color: #fff; }
+  .role-creator { background: #dbeafe; color: #1e40af; }
+  .role-viewer { background: #f3f4f6; color: #6b7280; }
+  .status-active-dot { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--primary-dark); font-weight: 500; }
+  .status-active-dot::before { content:''; width:8px;height:8px;border-radius:50%;background:var(--primary); }
+  .status-pending-dot { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #92400e; font-weight: 500; padding: 4px 10px; background: #fef3c7; border-radius: var(--radius-xl); }
+  .status-pending-dot::before { content:''; width:6px;height:6px;border-radius:50%;background:#f59e0b; }
+  .action-pair { display: flex; gap: 8px; }
+  .btn-sm-edit { display: flex; align-items: center; gap: 4px; padding: 6px 12px; border-radius: var(--radius-md); font-size: 12px; font-weight: 600; cursor: pointer; border: 1.5px solid var(--primary); background: var(--bg-white); color: var(--primary); transition: all 0.18s; }
+  .btn-sm-edit:hover { background: var(--primary); color: #fff; }
+  .btn-sm-remove { display: flex; align-items: center; gap: 4px; padding: 6px 12px; border-radius: var(--radius-md); font-size: 12px; font-weight: 600; cursor: pointer; border: 1.5px solid #e24b4a; background: var(--bg-white); color: #e24b4a; transition: all 0.18s; }
+  .btn-sm-remove:hover { background: #e24b4a; color: #fff; }
+  .role-desc-card { background: var(--bg-white); border-radius: var(--radius-lg); padding: 20px; border: 1px solid var(--border); }
+  .role-desc-card h4 { font-size: 15px; font-weight: 700; color: var(--text-dark); margin-bottom: 4px; margin-top: 14px; }
+  .role-desc-card h4:first-child { margin-top: 0; }
+  .role-desc-card p { font-size: 13px; color: var(--text-mid); line-height: 1.6; }
+  .overall-progress { margin-bottom: 20px; }
+  .overall-progress span { font-size: 13px; color: var(--text-mid); }
+
+  /* ===== NOTIFICATIONS PAGE ===== */
+  .notif-tabs { display: flex; gap: 0; margin-bottom: 24px; border-bottom: 2px solid var(--border); }
+  .notif-tab { padding: 10px 20px; font-size: 14px; font-weight: 500; color: var(--text-mid); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all 0.18s; }
+  .notif-tab.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: 700; }
+  .notif-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .notif-card { background: var(--bg-white); border: 1.5px solid var(--border); border-radius: var(--radius-lg); padding: 20px; display: flex; gap: 14px; align-items: flex-start; transition: border-color 0.18s; cursor: pointer; }
+  .notif-card:hover { border-color: var(--primary); }
+  .notif-card.unread { border-color: var(--primary); background: var(--primary-light); }
+  .notif-icon-wrap { width: 42px; height: 42px; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+  .notif-icon-teal { background: var(--primary-light); }
+  .notif-icon-blue { background: #e3f0ff; }
+  .notif-icon-orange { background: #fff3e0; }
+  .notif-body { flex: 1; }
+  .notif-title { font-size: 14px; font-weight: 600; color: var(--text-dark); margin-bottom: 4px; }
+  .notif-desc { font-size: 13px; color: var(--text-mid); line-height: 1.5; }
+  .notif-time { font-size: 12px; color: var(--text-muted); margin-top: 6px; }
+  .notif-badge { width: 10px; height: 10px; border-radius: 50%; background: var(--primary); flex-shrink: 0; margin-top: 6px; }
+  .notif-dropdown { background: var(--bg-white); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); padding: 8px; width: 320px; position: absolute; right: 0; top: 50px; z-index: 200; display: none; }
+  .notif-dropdown.open { display: block; }
+  .notif-dd-item { display: flex; gap: 12px; align-items: center; padding: 10px 12px; border-radius: var(--radius-md); cursor: pointer; transition: background 0.15s; }
+  .notif-dd-item:hover { background: var(--bg-main); }
+  .notif-dd-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--primary); flex-shrink: 0; }
+  .notif-dd-icon { width: 32px; height: 32px; border-radius: var(--radius-md); background: var(--primary-light); display: flex; align-items: center; justify-content: center; font-size: 16px; }
+  .notif-dd-text { flex: 1; }
+  .notif-dd-title { font-size: 13px; font-weight: 600; color: var(--text-dark); }
+  .notif-dd-sub { font-size: 12px; color: var(--text-muted); }
+  .notif-dd-time { font-size: 11px; color: var(--text-muted); }
+  .see-all-btn { display: block; text-align: center; padding: 10px; font-size: 13px; font-weight: 600; color: var(--primary); cursor: pointer; border: 1px solid var(--border); border-radius: var(--radius-md); margin-top: 8px; transition: all 0.18s; }
+  .see-all-btn:hover { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .notif-btn-pos { position: relative; }
+
+  /* ===== PROFILE PAGE ===== */
+  .profile-layout { display: grid; grid-template-columns: 280px 1fr; gap: 24px; }
+  .profile-card { background: var(--bg-white); border-radius: var(--radius-lg); padding: 24px; border: 1px solid var(--border); text-align: center; }
+  .profile-avatar-big { width: 80px; height: 80px; border-radius: 50%; background: linear-gradient(135deg, var(--primary), var(--primary-mid)); margin: 0 auto 16px; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 700; color: #fff; }
+  .profile-name { font-size: 20px; font-weight: 700; color: var(--text-dark); }
+  .profile-role { font-size: 14px; color: var(--text-muted); margin-top: 4px; }
+  .profile-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 20px; }
+  .profile-stat { background: var(--bg-main); border-radius: var(--radius-md); padding: 12px; text-align: center; }
+  .profile-stat-val { font-size: 22px; font-weight: 700; color: var(--primary); }
+  .profile-stat-label { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  .settings-form { background: var(--bg-white); border-radius: var(--radius-lg); padding: 24px; border: 1px solid var(--border); }
+  .settings-section { margin-bottom: 28px; }
+  .settings-section h3 { font-size: 16px; font-weight: 700; color: var(--text-dark); margin-bottom: 16px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+  .settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+  /* ===== MY POLLS PAGE ===== */
+  .my-polls-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+  .poll-card { background: var(--bg-white); border-radius: var(--radius-lg); padding: 20px; border: 1px solid var(--border); cursor: pointer; transition: all 0.2s; }
+  .poll-card:hover { border-color: var(--primary); transform: translateY(-2px); box-shadow: var(--shadow-md); }
+  .poll-card-title { font-size: 16px; font-weight: 600; color: var(--text-dark); margin-bottom: 8px; }
+  .poll-card-meta { font-size: 13px; color: var(--text-muted); margin-bottom: 16px; }
+  .poll-card-footer { display: flex; align-items: center; justify-content: space-between; }
+  .poll-card-responses { font-size: 13px; font-weight: 500; color: var(--text-mid); }
+</style>
+</head>
+<body>
+
+<!-- ===== TOAST ===== -->
+<div id="toast"></div>
+
+<!-- ===== AUTH SCREEN ===== -->
+<div id="auth-screen" class="active">
+  <div class="auth-bg">
+    <div class="auth-blobs">
+      <div class="blob blob-1"></div>
+      <div class="blob blob-2"></div>
+      <div class="blob blob-3"></div>
+      <div class="blob blob-4"></div>
+    </div>
+    <div class="auth-step-bar">
+      <div class="auth-step-fill" id="auth-step-fill" style="width:50%"></div>
+    </div>
+    <span class="auth-step-label" id="auth-step-label">Step 1 of 2</span>
+    <div class="auth-layout">
+      <!-- Login Panel -->
+      <div id="login-panel">
+        <div class="auth-left">
+          <div class="auth-logo">
+            <svg class="logo-icon-svg" viewBox="0 0 40 40" fill="none">
+              <polygon points="8,32 20,8 32,32" fill="#f97316" opacity="0.9"/>
+              <polygon points="8,32 20,8 20,32" fill="#1a9c7a" opacity="0.9"/>
+            </svg>
+            <span>Aero Sync</span>
+          </div>
+          <h1>Welcome Back to Aero Sync</h1>
+          <p>Sign in to manage your polls and analytics.</p>
+        </div>
+        <div class="auth-card">
+          <div class="field-group">
+            <label>Email Address</label>
+            <div class="field-wrap">
+              <input type="email" id="login-email" placeholder="you@company.com" oninput="validateEmail(this,'login-email-err')">
+              <span class="field-check">✓</span>
+            </div>
+            <div class="form-error" id="login-email-err">Please enter a valid email address</div>
+          </div>
+          <div class="field-group">
+            <label>Password</label>
+            <div class="field-wrap">
+              <input type="password" id="login-pw" placeholder="••••••••" style="padding-right:44px">
+              <button class="eye-btn" onclick="togglePw('login-pw')">👁</button>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-mid);cursor:pointer;">
+              <input type="checkbox" style="accent-color:var(--primary)"> Remember Me
+            </label>
+            <a href="#" style="font-size:13px;color:var(--primary);text-decoration:none;font-weight:500;">Forgot Password?</a>
+          </div>
+          <button class="btn-primary" onclick="doLogin()">Login <span class="arrow">↗</span></button>
+          <div class="divider">or</div>
+          <button class="btn-google" onclick="doGoogle()"><span class="google-icon">🇬</span> Continue with Google</button>
+          <div class="auth-switch">New to Aero Sync? <a href="#" onclick="showSignup()">Create an account</a></div>
+        </div>
+      </div>
+      <!-- Signup Panel -->
+      <div id="signup-panel" style="display:none;">
+        <div class="auth-left">
+          <div class="auth-logo">
+            <svg class="logo-icon-svg" viewBox="0 0 40 40" fill="none">
+              <polygon points="8,32 20,8 32,32" fill="#f97316" opacity="0.9"/>
+              <polygon points="8,32 20,8 20,32" fill="#1a9c7a" opacity="0.9"/>
+            </svg>
+            <span>Aero Sync</span>
+          </div>
+          <h1>Join Aero Sync! Let's get you started.</h1>
+          <p>Create your account in a few simple steps.</p>
+        </div>
+        <div class="auth-card">
+          <div class="field-group">
+            <label>Full Name</label>
+            <div class="field-wrap">
+              <input type="text" id="su-name" placeholder="John Doe" oninput="validateName(this)">
+              <span class="field-check">✓</span>
+            </div>
+          </div>
+          <div class="field-group">
+            <label>Email Address</label>
+            <div class="field-wrap">
+              <input type="email" id="su-email" placeholder="john.doe@email.com" oninput="validateEmail(this,'su-email-err')">
+              <span class="field-check">✓</span>
+            </div>
+            <div class="form-error" id="su-email-err">Please enter a valid email</div>
+          </div>
+          <div class="field-group">
+            <label>Create Password</label>
+            <div class="field-wrap">
+              <input type="password" id="su-pw" placeholder="••••••••••••" style="padding-right:44px" oninput="checkPwStrength(this.value)">
+              <button class="eye-btn" onclick="togglePw('su-pw')">👁</button>
+            </div>
+            <div class="pw-strength">
+              <div class="pw-bar-track"><div class="pw-bar-fill" id="pw-bar" style="width:0%;background:#e24b4a"></div></div>
+              <div class="pw-labels"><span>Weak</span><span>Good</span><span>Strong</span></div>
+              <div class="pw-strength-label" id="pw-label">—</div>
+            </div>
+          </div>
+          <div class="field-group">
+            <label>Confirm Password</label>
+            <div class="field-wrap">
+              <input type="password" id="su-pw2" placeholder="••••••••••••" style="padding-right:44px" oninput="checkPwMatch()">
+              <span class="field-check" id="pw-match-check" style="display:none">✓</span>
+            </div>
+          </div>
+          <div class="checkbox-row" style="margin-bottom:8px;">
+            <input type="checkbox" id="terms-check">
+            <label for="terms-check">By signing up, you agree to our <a href="#">Terms & Conditions</a> and <a href="#">Privacy Policy</a></label>
+          </div>
+          <button class="btn-primary" onclick="doSignup()">Create Account <span class="arrow">↗</span></button>
+          <div class="divider">or sign up with</div>
+          <button class="btn-google" onclick="doGoogle()"><span class="google-icon">🇬</span> Continue with Google</button>
+          <div class="auth-switch">Already have an account? <a href="#" onclick="showLogin()">Log in.</a></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MAIN APP ===== -->
+<div id="app">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <svg class="logo-icon-svg" viewBox="0 0 40 40" fill="none">
+        <polygon points="8,32 20,8 32,32" fill="#f97316" opacity="0.9"/>
+        <polygon points="8,32 20,8 20,32" fill="#1a9c7a" opacity="0.9"/>
+      </svg>
+      <span class="sidebar-logo-text">Aero <span>Sync</span></span>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-label">Main</div>
+      <div class="nav-item active" onclick="showPage('dashboard', this)"><span class="nav-icon">🏠</span> Dashboard</div>
+      <div class="nav-item" onclick="showPage('create-poll', this)"><span class="nav-icon">✏️</span> Create Poll</div>
+      <div class="nav-item" onclick="showPage('my-polls', this)"><span class="nav-icon">🗂️</span> My Polls</div>
+      <div class="nav-item" onclick="showPage('results', this)"><span class="nav-icon">📊</span> Results</div>
+      <div class="nav-item" onclick="showPage('voting', this)"><span class="nav-icon">🗳️</span> Voting</div>
+      <div class="nav-label" style="margin-top:8px;">Organization</div>
+      <div class="nav-item" onclick="showPage('team', this)"><span class="nav-icon">👥</span> Participants</div>
+      <div class="nav-item" onclick="showPage('notifications', this)"><span class="nav-icon">🔔</span> Notifications</div>
+      <div class="nav-label" style="margin-top:8px;">Account</div>
+      <div class="nav-item" onclick="showPage('profile', this)"><span class="nav-icon">⚙️</span> Settings</div>
+      <div class="nav-item" onclick="doLogout()"><span class="nav-icon">🚪</span> Logout</div>
+    </nav>
+    <div class="sidebar-bottom">
+      <button class="new-poll-btn" onclick="showPage('create-poll', document.querySelector('.nav-item:nth-child(3)'))">
+        + New Poll ↗
+      </button>
+    </div>
+  </aside>
+
+  <!-- Topbar -->
+  <header class="topbar">
+    <div class="topbar-search">
+      <span class="search-icon">🔍</span>
+      <input type="text" placeholder="Search polls or participants..." oninput="handleSearch(this.value)">
+    </div>
+    <div class="health-bar">
+      <span>System Health</span>
+      <div class="health-track"><div class="health-fill" style="width:85%"></div></div>
+    </div>
+    <div class="topbar-right">
+      <div class="notif-btn-pos">
+        <button class="notif-btn" onclick="toggleNotifDropdown()">
+          🔔
+          <span class="notif-badge">1</span>
+        </button>
+        <div class="notif-dropdown" id="notif-dropdown">
+          <div class="notif-dd-item">
+            <div class="notif-dd-dot"></div>
+            <div class="notif-dd-icon">📊</div>
+            <div class="notif-dd-text">
+              <div class="notif-dd-title">Poll Update: Team Survey</div>
+              <div class="notif-dd-sub">New response on amr c...</div>
+              <div class="notif-dd-time">5 hours ago</div>
+            </div>
+          </div>
+          <div class="notif-dd-item">
+            <div class="notif-dd-icon">📅</div>
+            <div class="notif-dd-text">
+              <div class="notif-dd-title">Reminder: Quarterly Re...</div>
+              <div class="notif-dd-sub">Meeting complex rate ni...</div>
+              <div class="notif-dd-time">3 hours ago</div>
+            </div>
+          </div>
+          <div class="notif-dd-item">
+            <div class="notif-dd-icon">📅</div>
+            <div class="notif-dd-text">
+              <div class="notif-dd-title">Reminder: Project Sync</div>
+              <div class="notif-dd-sub">Meeting complex rate in...</div>
+              <div class="notif-dd-time">3 hours ago</div>
+            </div>
+          </div>
+          <div class="see-all-btn" onclick="showPage('notifications'); toggleNotifDropdown()">See All</div>
+        </div>
+      </div>
+      <div class="user-menu" onclick="showPage('profile', document.querySelector('.nav-item:nth-last-child(2)'))">
+        <div class="user-avatar" id="user-avatar">JD</div>
+        <span class="user-name" id="user-name-display">Jane Doe</span>
+        <span class="user-caret">▾</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="main-content">
+
+    <!-- ===== DASHBOARD PAGE ===== -->
+    <div class="page active" id="page-dashboard">
+      <div class="stats-grid">
+        <div class="stat-card stat-card-border-green">
+          <div class="stat-card-icon green">📋</div>
+          <h3>Total Polls</h3>
+          <div class="stat-value">258</div>
+          <div class="stat-trend">
+            <span class="trend-up">▲ 12.36%</span>
+            <canvas class="trend-sparkline" id="spark1"></canvas>
+          </div>
+        </div>
+        <div class="stat-card stat-card-border-orange">
+          <div class="stat-card-icon orange">📡</div>
+          <h3>Active Polls</h3>
+          <div class="stat-value">42</div>
+          <div class="stat-trend">
+            <span style="color:var(--accent-orange);font-weight:600;">▲ 8.2%</span>
+            <canvas class="trend-sparkline" id="spark2"></canvas>
+          </div>
+        </div>
+        <div class="stat-card stat-card-border-blue">
+          <div class="stat-card-icon blue">👥</div>
+          <h3>Responses Collected</h3>
+          <div class="stat-value">18,520</div>
+          <div class="stat-trend">
+            <span style="color:var(--accent-blue);font-weight:600;">▲ 7.93%</span>
+            <canvas class="trend-sparkline" id="spark3"></canvas>
+          </div>
+        </div>
+      </div>
+      <div class="dash-grid">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Recent Polls List</span>
+            <select class="filter-select" onchange="filterPolls(this.value)">
+              <option>All states</option>
+              <option>Active</option>
+              <option>Closed</option>
+              <option>Draft</option>
+            </select>
+          </div>
+          <div class="poll-table">
+            <div class="poll-table-header">
+              <span>Poll ↕</span><span>Status</span><span>Responses</span><span>Actions</span>
+            </div>
+            <div class="poll-row">
+              <div><div class="poll-name">Product Feature Feedback</div><div class="poll-meta">1 Recent Poll · 24 responses</div></div>
+              <div><span class="status-pill status-active">Active</span></div>
+              <div><div class="progress-wrap"><div class="progress-bar"><div class="progress-fill" style="width:20%"></div></div><span class="progress-pct">20%</span></div></div>
+              <div><button class="action-btn btn-view" onclick="showPage('results',null)">View Results</button></div>
+            </div>
+            <div class="poll-row">
+              <div><div class="poll-name">Event Date Preference</div><div class="poll-meta">1 Recent Poll · 86 responses</div></div>
+              <div><span class="status-pill status-closed">Closed</span></div>
+              <div><div class="progress-wrap"><div class="progress-bar"><div class="progress-fill" style="width:30%"></div></div><span class="progress-pct">30%</span></div></div>
+              <div><button class="action-btn btn-edit" onclick="showPage('create-poll',null)">✏ Edit</button></div>
+            </div>
+            <div class="poll-row">
+              <div><div class="poll-name">Company Satisfaction Survey</div><div class="poll-meta">1 Recent Poll · 201 responses</div></div>
+              <div><span class="status-pill status-closed">Closed</span></div>
+              <div><div class="progress-wrap"><div class="progress-bar"><div class="progress-fill" style="width:70%"></div></div><span class="progress-pct">70%</span></div></div>
+              <div><button class="action-btn btn-view" onclick="showPage('results',null)">View Results</button></div>
+            </div>
+            <div class="poll-row">
+              <div><div class="poll-name">Team Morale Check</div><div class="poll-meta">Draft · 0 responses</div></div>
+              <div><span class="status-pill status-draft">Draft</span></div>
+              <div><div class="progress-wrap"><div class="progress-bar"><div class="progress-fill" style="width:0%"></div></div><span class="progress-pct">0%</span></div></div>
+              <div><button class="action-btn btn-edit" onclick="showPage('create-poll',null)">✏ Edit</button></div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="card">
+            <div class="card-header"><span class="card-title">Quick Actions</span></div>
+            <div class="quick-actions">
+              <button class="qa-btn" onclick="showPage('create-poll',null)"><span class="qa-icon">✚</span> Create New Poll ↗</button>
+              <button class="qa-btn" onclick="showPage('results',null)"><span class="qa-icon">📊</span> View Analytics</button>
+              <button class="qa-btn" onclick="copyLink()"><span class="qa-icon">🔗</span> Share Poll Link</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== CREATE POLL PAGE ===== -->
+    <div class="page" id="page-create-poll">
+      <div class="page-header">
+        <h1>Create a New Poll</h1>
+        <p>Build your poll and share it with participants</p>
+      </div>
+      <div class="create-poll-layout">
+        <div>
+          <div class="cp-section-label">Poll Creator</div>
+          <div class="card">
+            <div class="cp-field">
+              <label>Poll Title</label>
+              <input class="cp-input" type="text" id="poll-title" placeholder="Community Feedback Survey" oninput="updatePreview()">
+            </div>
+            <div class="cp-field">
+              <label>Poll Description</label>
+              <input class="cp-input" type="text" id="poll-desc" placeholder="A brief description of this poll..." oninput="updatePreview()">
+            </div>
+            <div style="font-size:14px;font-weight:600;color:var(--text-dark);margin-bottom:12px;">Add Questions</div>
+            <button class="add-q-btn" onclick="addQuestion()">+ ADD QUESTION</button>
+            <div id="questions-container"></div>
+          </div>
+        </div>
+        <div>
+          <div class="cp-section-label" style="color:var(--primary)">Live Poll Preview</div>
+          <div class="preview-card">
+            <div class="preview-label">Poll Title</div>
+            <div class="preview-title" id="prev-title">Your Poll Title</div>
+            <div id="prev-questions"></div>
+            <div class="preview-settings">
+              <div class="preview-setting-row">
+                <span class="preview-setting-label">ANONYMOUS VOTING</span>
+                <label class="toggle"><input type="checkbox" id="anon-toggle" checked><span class="toggle-slider"></span></label>
+              </div>
+              <div style="margin-bottom:12px;">
+                <div class="preview-setting-label" style="margin-bottom:6px;">SET DEADLINE</div>
+                <input class="preview-date-input" type="datetime-local" id="poll-deadline">
+              </div>
+            </div>
+            <div class="cp-actions">
+              <button class="btn-draft" onclick="saveDraft()">SAVE DRAFT</button>
+              <button class="btn-publish" onclick="publishPoll()">PUBLISH POLL ↗</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== MY POLLS PAGE ===== -->
+    <div class="page" id="page-my-polls">
+      <div class="page-header">
+        <h1>My Polls</h1>
+        <p>Manage all your polls in one place</p>
+      </div>
+      <div class="my-polls-grid">
+        <div class="poll-card" onclick="showPage('results',null)">
+          <div style="display:flex;justify-content:space-between;margin-bottom:12px;"><span class="status-pill status-active">Active</span><span style="font-size:12px;color:var(--text-muted);">Started 3 days ago</span></div>
+          <div class="poll-card-title">Product Feature Feedback</div>
+          <div class="poll-card-meta">5 questions · Anonymous voting enabled</div>
+          <div class="poll-card-footer"><span class="poll-card-responses">24 responses</span><button class="action-btn btn-view" style="font-size:12px;">View →</button></div>
+        </div>
+        <div class="poll-card" onclick="showPage('results',null)">
+          <div style="display:flex;justify-content:space-between;margin-bottom:12px;"><span class="status-pill status-closed">Closed</span><span style="font-size:12px;color:var(--text-muted);">Ended 1 week ago</span></div>
+          <div class="poll-card-title">Event Date Preference</div>
+          <div class="poll-card-meta">3 questions · Weighted voting</div>
+          <div class="poll-card-footer"><span class="poll-card-responses">86 responses</span><button class="action-btn btn-view" style="font-size:12px;">View →</button></div>
+        </div>
+        <div class="poll-card" onclick="showPage('results',null)">
+          <div style="display:flex;justify-content:space-between;margin-bottom:12px;"><span class="status-pill status-closed">Closed</span><span style="font-size:12px;color:var(--text-muted);">Ended 2 weeks ago</span></div>
+          <div class="poll-card-title">Company Satisfaction Survey</div>
+          <div class="poll-card-meta">8 questions · Rating scale included</div>
+          <div class="poll-card-footer"><span class="poll-card-responses">201 responses</span><button class="action-btn btn-view" style="font-size:12px;">View →</button></div>
+        </div>
+        <div class="poll-card" onclick="showPage('create-poll',null)">
+          <div style="display:flex;justify-content:space-between;margin-bottom:12px;"><span class="status-pill status-draft">Draft</span><span style="font-size:12px;color:var(--text-muted);">Modified today</span></div>
+          <div class="poll-card-title">Team Morale Check</div>
+          <div class="poll-card-meta">2 questions · Not published</div>
+          <div class="poll-card-footer"><span class="poll-card-responses">0 responses</span><button class="action-btn btn-edit" style="font-size:12px;">Edit →</button></div>
+        </div>
+        <div class="poll-card" onclick="showPage('results',null)">
+          <div style="display:flex;justify-content:space-between;margin-bottom:12px;"><span class="status-pill status-active">Active</span><span style="font-size:12px;color:var(--text-muted);">Started today</span></div>
+          <div class="poll-card-title">Feature Prioritization Q2</div>
+          <div class="poll-card-meta">4 questions · Single choice</div>
+          <div class="poll-card-footer"><span class="poll-card-responses">12 responses</span><button class="action-btn btn-view" style="font-size:12px;">View →</button></div>
+        </div>
+        <div class="poll-card" style="border:2px dashed var(--border);background:var(--bg-main);display:flex;align-items:center;justify-content:center;" onclick="showPage('create-poll',null)">
+          <div style="text-align:center;color:var(--primary);">
+            <div style="font-size:32px;margin-bottom:8px;">+</div>
+            <div style="font-weight:600;font-size:14px;">Create New Poll</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== VOTING PAGE ===== -->
+    <div class="page" id="page-voting">
+      <div class="vote-layout">
+        <div class="vote-left">
+          <div class="auth-logo" style="margin-bottom:24px;">
+            <svg class="logo-icon-svg" viewBox="0 0 40 40" fill="none">
+              <polygon points="8,32 20,8 32,32" fill="#f97316" opacity="0.9"/>
+              <polygon points="8,32 20,8 20,32" fill="#1a9c7a" opacity="0.9"/>
+            </svg>
+            <span style="font-size:20px;font-weight:700;color:var(--text-dark);">Aero Sync</span>
+          </div>
+          <h1>Aero Sync Voting Platform. Cast your vote, shaping our future together.</h1>
+          <p style="margin-top:16px;">Please complete the poll questions below.</p>
+        </div>
+        <div>
+          <div class="vote-step-label" id="vote-step-txt">Step 1 of 5</div>
+          <div class="vote-step-bar"><div class="vote-step-fill" id="vote-step-fill" style="width:20%"></div></div>
+          <div class="vote-card">
+            <div class="vote-poll-title">Current Poll: Feature Prioritization</div>
+            <div class="vote-q-num">Question 1</div>
+            <div class="vote-q-text">Which feature should we prioritize next?</div>
+            <div class="vote-options" id="vote-options">
+              <div class="vote-option" onclick="selectOption(this,'Dark Mode')">
+                <div class="option-letter">A</div>
+                <span class="option-text">Dark Mode</span>
+              </div>
+              <div class="vote-option" onclick="selectOption(this,'Mobile App')">
+                <div class="option-letter">B</div>
+                <span class="option-text">Mobile App</span>
+              </div>
+              <div class="vote-option" onclick="selectOption(this,'Offline Access')">
+                <div class="option-letter">C</div>
+                <span class="option-text">Offline Access</span>
+              </div>
+              <div class="vote-option" onclick="selectOption(this,'Admin Dashboard')">
+                <div class="option-letter">D</div>
+                <span class="option-text">Admin Dashboard</span>
+              </div>
+            </div>
+            <div class="vote-select-hint">Select one option.</div>
+            <button class="btn-submit-vote" onclick="submitVote()">Submit Vote</button>
+          </div>
+          <div class="vote-confirm" id="vote-confirm">
+            ✅ Your vote has been submitted! Thank you.
+          </div>
+          <div class="vote-support" style="margin-top:12px;">Need help? <a href="#">Contact support</a></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== RESULTS / ANALYTICS PAGE ===== -->
+    <div class="page" id="page-results">
+      <div class="analytics-topbar">
+        <button class="filter-btn active" id="filterBtn">📅 Last 30 Days ▾</button>
+        <button class="filter-btn" onclick="filterAnalytics('Department')">Group By: Department ▾</button>
+        <button class="filter-btn" onclick="filterAnalytics('Region')">Region ▾</button>
+        <button class="filter-btn" onclick="filterAnalytics('ProductLine')">Product Line ▾</button>
+        <div class="live-update"><div class="live-dot"></div>Live-Update:</div>
+        <button class="export-btn" onclick="showToast('Exporting data...')">⬆ Export Data</button>
+      </div>
+      <div class="analytics-stats">
+        <div class="stat-card">
+          <h3 style="font-size:12px;">Total Revenue</h3>
+          <div class="stat-value" style="font-size:28px;">$1,270.38</div>
+          <div class="stat-trend"><span style="color:var(--primary);font-size:12px;">● UP</span></div>
+          <canvas id="rev-spark" style="height:40px;margin-top:8px;"></canvas>
+        </div>
+        <div class="stat-card">
+          <h3 style="font-size:12px;">Active Users</h3>
+          <div class="stat-value" style="font-size:28px;">346</div>
+          <div class="stat-trend"><span style="color:var(--primary);font-size:12px;">● UP</span></div>
+          <canvas id="usr-spark" style="height:40px;margin-top:8px;"></canvas>
+        </div>
+        <div class="stat-card">
+          <h3 style="font-size:12px;">Conversion Rate</h3>
+          <div class="stat-value" style="font-size:28px;">85%</div>
+          <div class="stat-trend"><span style="color:var(--primary);font-size:12px;">● UP</span></div>
+          <canvas id="conv-spark" style="height:40px;margin-top:8px;"></canvas>
+        </div>
+      </div>
+      <div class="analytics-charts">
+        <div class="chart-card">
+          <h3>Revenue vs. Target Over Time</h3>
+          <canvas id="lineChart" style="height:180px;"></canvas>
+        </div>
+        <div class="chart-card">
+          <h3>Sales Breakdown by Region</h3>
+          <canvas id="barChart" style="height:180px;"></canvas>
+        </div>
+      </div>
+      <div class="analytics-bottom">
+        <div class="chart-card">
+          <h3>Subscription Tiers</h3>
+          <canvas id="pieChart" style="height:160px;"></canvas>
+          <div style="display:flex;gap:12px;margin-top:10px;justify-content:center;flex-wrap:wrap;">
+            <span style="font-size:12px;display:flex;align-items:center;gap:4px;"><span style="width:10px;height:10px;border-radius:50%;background:#1a9c7a;display:inline-block;"></span>Free</span>
+            <span style="font-size:12px;display:flex;align-items:center;gap:4px;"><span style="width:10px;height:10px;border-radius:50%;background:#f97316;display:inline-block;"></span>Pro</span>
+            <span style="font-size:12px;display:flex;align-items:center;gap:4px;"><span style="width:10px;height:10px;border-radius:50%;background:#3b82f6;display:inline-block;"></span>Enterprise</span>
+          </div>
+        </div>
+        <div class="chart-card">
+          <h3>Top Products</h3>
+          <canvas id="topBarChart" style="height:120px;"></canvas>
+          <h3 style="margin-top:16px;">User Engagement</h3>
+          <canvas id="engageChart" style="height:100px;"></canvas>
+        </div>
+        <div class="chart-card">
+          <h3>Detailed Data Table</h3>
+          <table class="data-table">
+            <thead><tr><th>Date <span class="sort-icon">↕</span></th><th>Region <span class="sort-icon">↕</span></th><th>Group <span class="sort-icon">↕</span></th><th>Revenue <span class="sort-icon">↕</span></th><th>Users</th></tr></thead>
+            <tbody>
+              <tr><td>12/11/2023</td><td>North America</td><td>Europe</td><td>$2,275.00</td><td>14</td></tr>
+              <tr><td>12/11/2023</td><td>Europe</td><td>North America</td><td>$1,503.00</td><td>10</td></tr>
+              <tr><td>12/11/2023</td><td>Asia</td><td>North America</td><td>$1,175.00</td><td>38</td></tr>
+              <tr><td>12/11/2023</td><td>Europe</td><td>Enterprise</td><td>$1,500.00</td><td>11</td></tr>
+              <tr><td>12/11/2023</td><td>Asia</td><td>Enterprise</td><td>$1,300.00</td><td>29</td></tr>
+            </tbody>
+          </table>
+          <div class="pagination">
+            <span class="page-btn">⟨⟨</span>
+            <span class="page-btn">⟨</span>
+            <span class="page-btn active">1</span>
+            <span class="page-btn" onclick="showToast('Page 2')">2</span>
+            <span class="page-btn" onclick="showToast('Page 3')">3</span>
+            <span class="page-btn">⟩</span>
+            <span class="page-btn">⟩⟩</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== TEAM MANAGEMENT PAGE ===== -->
+    <div class="page" id="page-team">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:24px;">
+        <div>
+          <h1 style="font-family:'DM Serif Display',serif;font-size:30px;color:var(--text-dark);">Team Management</h1>
+          <p style="font-size:15px;color:var(--text-mid);">Collaborate, manage, and grow your team.</p>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:13px;color:var(--text-mid);margin-bottom:6px;">Overall Progress: 75%</div>
+          <div class="health-track" style="width:200px;"><div class="health-fill" style="width:75%"></div></div>
+        </div>
+        <button class="invite-btn-teal" onclick="inviteMember()">+ Invite Member</button>
+      </div>
+      <div class="team-layout">
+        <div class="card">
+          <div class="invite-row">
+            <div class="cp-field" style="margin:0;">
+              <label>Invite via Email</label>
+              <input class="cp-input" type="email" id="invite-email" placeholder="New Member Email">
+            </div>
+            <div>
+              <label class="cp-field" style="margin-bottom:6px;display:block;font-size:13px;font-weight:600;color:var(--text-mid);">Select Role</label>
+              <div style="display:flex;gap:12px;align-items:center;">
+                <div class="role-select-group">
+                  <button class="role-btn active" onclick="selectRole(this,'Admin')">Admin</button>
+                  <button class="role-btn" onclick="selectRole(this,'Creator')">Creator</button>
+                  <button class="role-btn" onclick="selectRole(this,'Viewer')">Viewer ▾</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="member-row header">
+            <span>Member</span><span>Role</span><span>Access</span><span>Status</span><span>Actions</span>
+          </div>
+          <div id="members-list">
+            <div class="member-row">
+              <div class="member-info">
+                <div class="member-avatar">AC</div>
+                <div class="member-name-wrap">
+                  <div class="member-name">Alex Chen <span class="member-verified">✓</span></div>
+                  <div class="member-email">alex.c@email.com</div>
+                </div>
+              </div>
+              <div><span class="role-pill role-admin">Admin</span></div>
+              <div style="font-size:13px;color:var(--text-mid);">Full Control</div>
+              <div><span class="status-active-dot">Active</span></div>
+              <div class="action-pair">
+                <button class="btn-sm-edit" onclick="showToast('Editing Alex Chen')">✏ Edit</button>
+                <button class="btn-sm-remove" onclick="removeMember(this,'Alex Chen')">🗑 Remove</button>
+              </div>
+            </div>
+            <div class="member-row">
+              <div class="member-info">
+                <div class="member-avatar">SM</div>
+                <div class="member-name-wrap">
+                  <div class="member-name">Sarah Miller</div>
+                  <div class="member-email">sarah@email.com</div>
+                </div>
+              </div>
+              <div><span class="role-pill role-creator">Creator</span></div>
+              <div style="font-size:13px;color:var(--text-mid);">Full Control</div>
+              <div><span class="status-active-dot">Active</span></div>
+              <div class="action-pair">
+                <button class="btn-sm-edit" onclick="showToast('Editing Sarah Miller')">✏ Edit</button>
+                <button class="btn-sm-remove" onclick="removeMember(this,'Sarah Miller')">🗑 Remove</button>
+              </div>
+            </div>
+            <div class="member-row">
+              <div class="member-info">
+                <div class="member-avatar">BC</div>
+                <div class="member-name-wrap">
+                  <div class="member-name">Ben Carter</div>
+                  <div class="member-email">Ben@email.com</div>
+                </div>
+              </div>
+              <div><span class="role-pill role-creator">Creator</span></div>
+              <div style="font-size:13px;color:var(--text-mid);">Full Control</div>
+              <div><span class="status-pending-dot">Pending</span></div>
+              <div class="action-pair">
+                <button class="btn-sm-edit" onclick="showToast('Editing Ben Carter')">✏ Edit</button>
+                <button class="btn-sm-remove" onclick="removeMember(this,'Ben Carter')">🗑 Remove</button>
+              </div>
+            </div>
+            <div class="member-row">
+              <div class="member-info">
+                <div class="member-avatar">DL</div>
+                <div class="member-name-wrap">
+                  <div class="member-name">Diana Li</div>
+                  <div class="member-email">diana@email.com</div>
+                </div>
+              </div>
+              <div><span class="role-pill role-viewer">Viewer</span></div>
+              <div style="font-size:13px;color:var(--text-mid);">Full Control</div>
+              <div><span class="status-active-dot">Active</span></div>
+              <div class="action-pair">
+                <button class="btn-sm-edit" onclick="showToast('Editing Diana Li')">✏ Edit</button>
+                <button class="btn-sm-remove" onclick="removeMember(this,'Diana Li')">🗑 Remove</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="role-desc-card">
+            <h4>Admin</h4>
+            <p>Full system control. Can manage all polls, users, and organization settings. At least 12 characters of letters, numbers, symbols.</p>
+            <h4>Creator</h4>
+            <p>Can create and manage polls, view results, invite participants, and export data.</p>
+            <h4>Viewer</h4>
+            <p>Can view polls and results. Read-only access. Cannot create or modify any content.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== NOTIFICATIONS PAGE ===== -->
+    <div class="page" id="page-notifications">
+      <div class="page-header" style="display:flex;justify-content:space-between;align-items:center;">
+        <div><h1>Notifications</h1></div>
+        <div class="health-bar">
+          <span>System Health</span>
+          <div class="health-track"><div class="health-fill" style="width:85%"></div></div>
+        </div>
+      </div>
+      <div class="notif-tabs">
+        <div class="notif-tab active" onclick="filterNotifs('all',this)">All (12)</div>
+        <div class="notif-tab" onclick="filterNotifs('read',this)">Read (5)</div>
+        <div class="notif-tab" onclick="filterNotifs('unread',this)">● Unread (7)</div>
+      </div>
+      <div class="notif-grid" id="notif-grid">
+        <div class="notif-card unread" onclick="markRead(this)">
+          <div class="notif-icon-wrap notif-icon-teal">📊</div>
+          <div class="notif-body">
+            <div class="notif-title">Poll Update: Team Survey</div>
+            <div class="notif-desc">New response on amr community</div>
+            <div class="notif-time">3 hours ago</div>
+          </div>
+          <div class="notif-badge"></div>
+        </div>
+        <div class="notif-card" onclick="markRead(this)">
+          <div class="notif-icon-wrap notif-icon-blue">📅</div>
+          <div class="notif-body">
+            <div class="notif-title">Reminder: Project Sync</div>
+            <div class="notif-desc">Meet fogoton to inread around Project Sync.</div>
+            <div class="notif-time">3 hours ago</div>
+          </div>
+        </div>
+        <div class="notif-card unread" onclick="markRead(this)">
+          <div class="notif-icon-wrap notif-icon-blue">📅</div>
+          <div class="notif-body">
+            <div class="notif-title">Reminder: Quarterly Report Due</div>
+            <div class="notif-desc">Quarterly review your quarterly report due.</div>
+            <div class="notif-time">3 hours ago</div>
+          </div>
+          <div class="notif-badge"></div>
+        </div>
+        <div class="notif-card unread" onclick="markRead(this)">
+          <div class="notif-icon-wrap notif-icon-orange">📊</div>
+          <div class="notif-body">
+            <div class="notif-title">Reminder: Team Survey</div>
+            <div class="notif-desc">New responses is writed meet paes.</div>
+            <div class="notif-time">3 hours ago</div>
+          </div>
+          <div class="notif-badge"></div>
+        </div>
+        <div class="notif-card" onclick="markRead(this)">
+          <div class="notif-icon-wrap notif-icon-blue">📅</div>
+          <div class="notif-body">
+            <div class="notif-title">Reminder: Project Sync</div>
+            <div class="notif-desc">Project Synt at tharranius of Project Sync.</div>
+            <div class="notif-time">3 minutes ago</div>
+          </div>
+        </div>
+        <div class="notif-card unread" onclick="markRead(this)">
+          <div class="notif-icon-wrap notif-icon-teal">📊</div>
+          <div class="notif-body">
+            <div class="notif-title">Reminder: Team Survey</div>
+            <div class="notif-desc">New responses new amonwhat community.</div>
+            <div class="notif-time">3 minutes ago</div>
+          </div>
+          <div class="notif-badge"></div>
+        </div>
+        <div class="notif-card" onclick="markRead(this)">
+          <div class="notif-icon-wrap notif-icon-blue">📅</div>
+          <div class="notif-body">
+            <div class="notif-title">Reminder: Project Sync</div>
+            <div class="notif-desc">Your reminder to among strategy for you.</div>
+            <div class="notif-time">2 minutes ago</div>
+          </div>
+          <span style="font-size:12px;color:var(--text-muted);white-space:nowrap;padding-top:2px;">12h ago</span>
+        </div>
+        <div class="notif-card unread" onclick="markRead(this)">
+          <div class="notif-icon-wrap notif-icon-blue">📅</div>
+          <div class="notif-body">
+            <div class="notif-title">Reminder: Quarterly Report Due</div>
+            <div class="notif-desc">Yourtedly marked quarterly report project amo...</div>
+            <div class="notif-time">2 minutes ago</div>
+          </div>
+          <div>
+            <div class="notif-badge"></div>
+            <span style="font-size:12px;color:var(--text-muted);white-space:nowrap;">18h ago</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== PROFILE / SETTINGS PAGE ===== -->
+    <div class="page" id="page-profile">
+      <div class="page-header"><h1>Profile & Settings</h1><p>Manage your account and preferences</p></div>
+      <div class="profile-layout">
+        <div>
+          <div class="profile-card">
+            <div class="profile-avatar-big" id="profile-avatar">JD</div>
+            <div class="profile-name" id="profile-fullname">Jane Doe</div>
+            <div class="profile-role">Admin · Aero Sync</div>
+            <div class="profile-stats">
+              <div class="profile-stat"><div class="profile-stat-val">258</div><div class="profile-stat-label">Total Polls</div></div>
+              <div class="profile-stat"><div class="profile-stat-val">42</div><div class="profile-stat-label">Active</div></div>
+              <div class="profile-stat"><div class="profile-stat-val">18.5K</div><div class="profile-stat-label">Responses</div></div>
+              <div class="profile-stat"><div class="profile-stat-val">97%</div><div class="profile-stat-label">Rate</div></div>
+            </div>
+            <button class="btn-primary" style="margin-top:20px;" onclick="showToast('Profile photo updated!')">Upload Photo</button>
+          </div>
+        </div>
+        <div>
+          <div class="settings-form">
+            <div class="settings-section">
+              <h3>Personal Information</h3>
+              <div class="settings-grid">
+                <div class="cp-field">
+                  <label>Full Name</label>
+                  <input class="cp-input" type="text" id="settings-name" value="Jane Doe" oninput="updateProfileName(this.value)">
+                </div>
+                <div class="cp-field">
+                  <label>Email Address</label>
+                  <input class="cp-input" type="email" value="jane.doe@company.com">
+                </div>
+                <div class="cp-field">
+                  <label>Job Title</label>
+                  <input class="cp-input" type="text" value="Product Manager">
+                </div>
+                <div class="cp-field">
+                  <label>Organization</label>
+                  <input class="cp-input" type="text" value="Acme Corp">
+                </div>
+              </div>
+            </div>
+            <div class="settings-section">
+              <h3>Security</h3>
+              <div class="settings-grid">
+                <div class="cp-field">
+                  <label>Current Password</label>
+                  <input class="cp-input" type="password" placeholder="••••••••">
+                </div>
+                <div class="cp-field">
+                  <label>New Password</label>
+                  <input class="cp-input" type="password" placeholder="••••••••">
+                </div>
+              </div>
+            </div>
+            <div class="settings-section">
+              <h3>Notifications</h3>
+              <div style="display:flex;flex-direction:column;gap:14px;">
+                <div class="toggle-wrap">
+                  <div><div class="toggle-label">Email notifications</div><div class="toggle-sub-label">Receive updates via email</div></div>
+                  <label class="toggle"><input type="checkbox" checked><span class="toggle-slider"></span></label>
+                </div>
+                <div class="toggle-wrap">
+                  <div><div class="toggle-label">In-app notifications</div><div class="toggle-sub-label">Real-time alerts in the app</div></div>
+                  <label class="toggle"><input type="checkbox" checked><span class="toggle-slider"></span></label>
+                </div>
+                <div class="toggle-wrap">
+                  <div><div class="toggle-label">Poll ending reminders</div><div class="toggle-sub-label">Alert before polls close</div></div>
+                  <label class="toggle"><input type="checkbox"><span class="toggle-slider"></span></label>
+                </div>
+              </div>
+            </div>
+            <button class="btn-primary" style="width:auto;padding:12px 32px;" onclick="saveSettings()">Save Changes ↗</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+// ===== STATE =====
+let currentUser = { name: 'Jane Doe', email: 'jane@example.com', initials: 'JD' };
+let questions = [];
+let selectedVote = null;
+let voteSubmitted = false;
+
+// ===== TOAST =====
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  const el = document.createElement('div');
+  el.className = 'toast-msg';
+  el.textContent = msg;
+  t.appendChild(el);
+  setTimeout(() => el.remove(), 3000);
+}
+
+// ===== AUTH =====
+function showSignup() {
+  document.getElementById('login-panel').style.display = 'none';
+  document.getElementById('signup-panel').style.display = 'flex';
+  document.getElementById('auth-step-fill').style.width = '50%';
+  document.getElementById('auth-step-label').textContent = 'Step 1 of 2';
+}
+function showLogin() {
+  document.getElementById('login-panel').style.display = 'flex';
+  document.getElementById('signup-panel').style.display = 'none';
+}
+function togglePw(id) {
+  const el = document.getElementById(id);
+  el.type = el.type === 'password' ? 'text' : 'password';
+}
+function validateEmail(el, errId) {
+  const ok = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(el.value);
+  el.classList.toggle('valid', ok);
+  if (errId) document.getElementById(errId).classList.toggle('show', !ok && el.value.length > 3);
+}
+function validateName(el) { el.classList.toggle('valid', el.value.trim().length >= 2); }
+function checkPwStrength(pw) {
+  let score = 0;
+  if (pw.length >= 8) score += 25;
+  if (pw.length >= 12) score += 25;
+  if (/[A-Z]/.test(pw)) score += 15;
+  if (/[0-9]/.test(pw)) score += 15;
+  if (/[^A-Za-z0-9]/.test(pw)) score += 20;
+  const bar = document.getElementById('pw-bar');
+  const label = document.getElementById('pw-label');
+  bar.style.width = score + '%';
+  if (score < 40) { bar.style.background = '#e24b4a'; label.textContent = 'Weak'; label.style.color = '#e24b4a'; }
+  else if (score < 75) { bar.style.background = '#f59e0b'; label.textContent = 'Good'; label.style.color = '#f59e0b'; }
+  else { bar.style.background = '#1a9c7a'; label.textContent = 'Strong Password (At least 12 characters, mix of letters, numbers, symbols)'; label.style.color = '#1a9c7a'; }
+}
+function checkPwMatch() {
+  const pw = document.getElementById('su-pw').value;
+  const pw2 = document.getElementById('su-pw2').value;
+  const check = document.getElementById('pw-match-check');
+  check.style.display = (pw === pw2 && pw.length > 0) ? 'block' : 'none';
+}
+function doLogin() {
+  const email = document.getElementById('login-email').value;
+  const pw = document.getElementById('login-pw').value;
+  if (!email || !pw) { showToast('Please fill in all fields'); return; }
+  if (!email.includes('@')) { showToast('Invalid email address'); return; }
+  currentUser.email = email;
+  const name = email.split('@')[0].replace(/[._]/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
+  setUser(name);
+  enterApp();
+}
+function doSignup() {
+  const name = document.getElementById('su-name').value;
+  const email = document.getElementById('su-email').value;
+  const pw = document.getElementById('su-pw').value;
+  const pw2 = document.getElementById('su-pw2').value;
+  const terms = document.getElementById('terms-check').checked;
+  if (!name || !email || !pw) { showToast('Please fill in all fields'); return; }
+  if (pw !== pw2) { showToast('Passwords do not match'); return; }
+  if (!terms) { showToast('Please accept the Terms & Conditions'); return; }
+  setUser(name);
+  enterApp();
+}
+function doGoogle() { setUser('Google User'); enterApp(); }
+function setUser(name) {
+  currentUser.name = name;
+  const initials = name.split(' ').map(w => w[0]).join('').substring(0,2).toUpperCase();
+  currentUser.initials = initials;
+  document.getElementById('user-name-display').textContent = name;
+  document.getElementById('user-avatar').textContent = initials;
+  document.getElementById('profile-avatar').textContent = initials;
+  document.getElementById('profile-fullname').textContent = name;
+  document.getElementById('settings-name').value = name;
+}
+function enterApp() {
+  document.getElementById('auth-step-fill').style.width = '100%';
+  document.getElementById('auth-step-label').textContent = 'Step 2 of 2';
+  setTimeout(() => {
+    document.getElementById('auth-screen').classList.remove('active');
+    document.getElementById('app').classList.add('active');
+    showToast('Welcome to Aero Sync! 🎉');
+    initCharts();
+    addQuestion();
+  }, 400);
+}
+function doLogout() {
+  document.getElementById('app').classList.remove('active');
+  document.getElementById('auth-screen').classList.add('active');
+  document.getElementById('login-panel').style.display = 'flex';
+  document.getElementById('signup-panel').style.display = 'none';
+  document.getElementById('auth-step-fill').style.width = '50%';
+  showToast('Logged out successfully');
+}
+
+// ===== NAVIGATION =====
+function showPage(pageId, navEl) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const page = document.getElementById('page-' + pageId);
+  if (page) page.classList.add('active');
+  if (navEl) navEl.classList.add('active');
+  document.getElementById('notif-dropdown').classList.remove('open');
+}
+
+// ===== NOTIFICATIONS =====
+function toggleNotifDropdown() {
+  document.getElementById('notif-dropdown').classList.toggle('open');
+}
+document.addEventListener('click', e => {
+  if (!e.target.closest('.notif-btn-pos')) document.getElementById('notif-dropdown').classList.remove('open');
+});
+function filterNotifs(type, tab) {
+  document.querySelectorAll('.notif-tab').forEach(t => t.classList.remove('active'));
+  tab.classList.add('active');
+  const cards = document.querySelectorAll('.notif-card');
+  cards.forEach(c => {
+    if (type === 'all') c.style.display = '';
+    else if (type === 'unread') c.style.display = c.classList.contains('unread') ? '' : 'none';
+    else c.style.display = !c.classList.contains('unread') ? '' : 'none';
+  });
+}
+function markRead(el) {
+  el.classList.remove('unread');
+  const badge = el.querySelector('.notif-badge');
+  if (badge) badge.remove();
+  showToast('Marked as read');
+}
+
+// ===== SEARCH =====
+function handleSearch(val) {
+  if (val.length > 1) showToast('Searching: ' + val);
+}
+
+// ===== CREATE POLL =====
+let qCount = 0;
+function addQuestion() {
+  qCount++;
+  const qId = 'q' + qCount;
+  const div = document.createElement('div');
+  div.className = 'question-block';
+  div.id = qId;
+  div.innerHTML = `
+    <span class="drag-handle">⠿</span>
+    <button class="del-q" onclick="removeQuestion('${qId}')">🗑</button>
+    <div style="padding-left:20px;">
+      <label style="font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;">Question Title</label>
+      <input class="cp-input" style="margin-top:6px;margin-bottom:10px;" type="text" placeholder="How satisfied are you with Aero Sync?" oninput="updatePreview()">
+      <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px;">Question Type</div>
+      <select class="q-type-select" onchange="changeQType(this,'${qId}')">
+        <option value="single">Single Choice</option>
+        <option value="multi">Multiple Choice</option>
+        <option value="short">Short Answer</option>
+        <option value="rating">Rating Scale</option>
+        <option value="yesno">Yes / No</option>
+      </select>
+      <div class="q-options-container" id="opts-${qId}">
+        <div class="q-option-row"><input type="text" placeholder="Option 1"><button onclick="removeOpt(this)" style="background:none;border:none;cursor:pointer;color:var(--text-muted);font-size:18px;">✕</button></div>
+        <div class="q-option-row"><input type="text" placeholder="Option 2"><button onclick="removeOpt(this)" style="background:none;border:none;cursor:pointer;color:var(--text-muted);font-size:18px;">✕</button></div>
+        <button class="add-option-btn" onclick="addOption('opts-${qId}')">+ ADD OPTION</button>
+      </div>
+    </div>`;
+  document.getElementById('questions-container').appendChild(div);
+  updatePreview();
+}
+function removeQuestion(id) { document.getElementById(id).remove(); updatePreview(); }
+function changeQType(sel, qId) {
+  const type = sel.value;
+  const container = document.getElementById('opts-' + qId);
+  if (type === 'short') {
+    container.innerHTML = '<input class="cp-input" placeholder="Participant will type their answer here..." style="margin-top:8px;" disabled>';
+  } else if (type === 'rating') {
+    container.innerHTML = '<div style="display:flex;gap:8px;margin-top:8px;">'+[1,2,3,4,5].map(n=>`<div style="width:36px;height:36px;border-radius:50%;border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;color:var(--text-mid);">${n}</div>`).join('')+'</div>';
+  } else if (type === 'yesno') {
+    container.innerHTML = '<div style="display:flex;gap:10px;margin-top:8px;"><div style="padding:8px 20px;border:1.5px solid var(--primary);border-radius:8px;color:var(--primary);font-weight:600;font-size:13px;">Yes</div><div style="padding:8px 20px;border:1.5px solid var(--border);border-radius:8px;color:var(--text-mid);font-weight:600;font-size:13px;">No</div></div>';
+  } else {
+    container.innerHTML = '<div class="q-option-row"><input type="text" placeholder="Option 1"><button onclick="removeOpt(this)" style="background:none;border:none;cursor:pointer;color:var(--text-muted);font-size:18px;">✕</button></div><div class="q-option-row"><input type="text" placeholder="Option 2"><button onclick="removeOpt(this)" style="background:none;border:none;cursor:pointer;color:var(--text-muted);font-size:18px;">✕</button></div><button class="add-option-btn" onclick="addOption(\'opts-'+qId+'\')">+ ADD OPTION</button>';
+  }
+  updatePreview();
+}
+function addOption(containerId) {
+  const c = document.getElementById(containerId);
+  const addBtn = c.querySelector('.add-option-btn');
+  const row = document.createElement('div');
+  row.className = 'q-option-row';
+  const n = c.querySelectorAll('.q-option-row').length + 1;
+  row.innerHTML = `<input type="text" placeholder="Option ${n}"><button onclick="removeOpt(this)" style="background:none;border:none;cursor:pointer;color:var(--text-muted);font-size:18px;">✕</button>`;
+  c.insertBefore(row, addBtn);
+}
+function removeOpt(btn) { btn.parentElement.remove(); }
+function updatePreview() {
+  const title = document.getElementById('poll-title').value || 'Your Poll Title';
+  document.getElementById('prev-title').textContent = title;
+  const blocks = document.querySelectorAll('.question-block');
+  let html = '';
+  blocks.forEach((b, i) => {
+    const titleInput = b.querySelector('input[type="text"]');
+    const sel = b.querySelector('select');
+    const qtitle = titleInput ? titleInput.value || `Question ${i+1}` : `Question ${i+1}`;
+    const qtype = sel ? sel.options[sel.selectedIndex].text : 'Single Choice';
+    html += `<div class="preview-q"><div class="preview-q-label">Question ${i+1} (${qtype})</div><div class="preview-q-title">${qtitle}</div>`;
+    if (!sel || sel.value === 'single' || sel.value === 'multi') {
+      ['Single Choice','Multiple Choice','Rating Scale'].forEach(o => {
+        html += `<div class="preview-radio"><input type="${sel&&sel.value==='multi'?'checkbox':'radio'}" name="prev-q${i}" ${o==='Single Choice'?'checked':''}> ${o}</div>`;
+      });
+    } else if (sel && sel.value === 'short') {
+      html += `<input class="cp-input" placeholder="Short answer..." style="margin-top:4px;" disabled>`;
+    } else if (sel && sel.value === 'rating') {
+      html += `<div style="display:flex;gap:6px;margin-top:6px;">${[1,2,3,4,5].map(n=>`<div style="width:30px;height:30px;border-radius:50%;border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:var(--text-mid);">${n}</div>`).join('')}</div>`;
+    } else if (sel && sel.value === 'yesno') {
+      html += `<div style="display:flex;gap:8px;margin-top:6px;"><span style="padding:6px 14px;border:1.5px solid var(--primary);border-radius:6px;color:var(--primary);font-weight:600;font-size:12px;">Yes</span><span style="padding:6px 14px;border:1.5px solid var(--border);border-radius:6px;color:var(--text-mid);font-weight:600;font-size:12px;">No</span></div>`;
+    }
+    html += `</div>`;
+  });
+  document.getElementById('prev-questions').innerHTML = html;
+}
+function saveDraft() { showToast('Draft saved successfully!'); }
+function publishPoll() {
+  const title = document.getElementById('poll-title').value;
+  if (!title) { showToast('Please add a poll title'); return; }
+  showToast('Poll "' + title + '" published successfully! 🚀');
+  document.getElementById('poll-title').value = '';
+  document.getElementById('poll-desc').value = '';
+  document.getElementById('questions-container').innerHTML = '';
+  qCount = 0;
+  updatePreview();
+  setTimeout(() => addQuestion(), 100);
+}
+
+// ===== VOTING =====
+function selectOption(el, val) {
+  if (voteSubmitted) return;
+  document.querySelectorAll('.vote-option').forEach(o => o.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedVote = val;
+}
+function submitVote() {
+  if (!selectedVote) { showToast('Please select an option'); return; }
+  voteSubmitted = true;
+  const confirm = document.getElementById('vote-confirm');
+  confirm.textContent = `✅ Your vote for '${selectedVote}' has been submitted! Thank you.`;
+  confirm.classList.add('show');
+  document.getElementById('vote-step-fill').style.width = '40%';
+  document.getElementById('vote-step-txt').textContent = 'Step 2 of 5';
+  showToast('Vote submitted! ✅');
+  setTimeout(() => {
+    selectedVote = null;
+    voteSubmitted = false;
+    document.querySelectorAll('.vote-option').forEach(o => o.classList.remove('selected'));
+    confirm.classList.remove('show');
+    document.getElementById('vote-step-fill').style.width = '20%';
+    document.getElementById('vote-step-txt').textContent = 'Step 1 of 5';
+  }, 4000);
+}
+
+// ===== TEAM =====
+function selectRole(btn, role) {
+  document.querySelectorAll('.role-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+function inviteMember() {
+  const email = document.getElementById('invite-email').value;
+  if (!email || !email.includes('@')) { showToast('Please enter a valid email'); return; }
+  const role = document.querySelector('.role-btn.active').textContent;
+  const initials = email.substring(0,2).toUpperCase();
+  const list = document.getElementById('members-list');
+  const row = document.createElement('div');
+  row.className = 'member-row';
+  row.innerHTML = `
+    <div class="member-info">
+      <div class="member-avatar">${initials}</div>
+      <div class="member-name-wrap">
+        <div class="member-name">New Member</div>
+        <div class="member-email">${email}</div>
+      </div>
+    </div>
+    <div><span class="role-pill ${role==='Admin'?'role-admin':role==='Creator'?'role-creator':'role-viewer'}">${role}</span></div>
+    <div style="font-size:13px;color:var(--text-mid);">Full Control</div>
+    <div><span class="status-pending-dot">Pending</span></div>
+    <div class="action-pair">
+      <button class="btn-sm-edit" onclick="showToast('Editing member')">✏ Edit</button>
+      <button class="btn-sm-remove" onclick="removeMember(this,'New Member')">🗑 Remove</button>
+    </div>`;
+  list.appendChild(row);
+  document.getElementById('invite-email').value = '';
+  showToast('Invitation sent to ' + email + '!');
+}
+function removeMember(btn, name) {
+  if (confirm('Remove ' + name + ' from the team?')) {
+    btn.closest('.member-row').remove();
+    showToast(name + ' has been removed');
+  }
+}
+
+// ===== ANALYTICS FILTERS =====
+function filterAnalytics(group) { showToast('Filtering by ' + group); }
+function filterPolls(val) { showToast('Filter: ' + val); }
+
+// ===== PROFILE =====
+function updateProfileName(val) {
+  document.getElementById('profile-fullname').textContent = val;
+  const initials = val.split(' ').map(w=>w[0]).join('').substring(0,2).toUpperCase();
+  document.getElementById('profile-avatar').textContent = initials;
+  document.getElementById('user-avatar').textContent = initials;
+  document.getElementById('user-name-display').textContent = val;
+}
+function saveSettings() { showToast('Settings saved successfully! ✓'); }
+function copyLink() {
+  navigator.clipboard.writeText('https://aerosync.ai/poll/abc123').catch(()=>{});
+  showToast('Poll link copied to clipboard! 🔗');
+}
+
+// ===== CHARTS =====
+function mkSparkline(id, data, color) {
+  const canvas = document.getElementById(id);
+  if (!canvas) return;
+  new Chart(canvas, {
+    type: 'line',
+    data: { labels: data.map((_,i)=>i), datasets: [{ data, borderColor: color, borderWidth: 2, pointRadius: 0, fill: false, tension: 0.4 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { display: false }, y: { display: false } }, animation: { duration: 800 } }
+  });
+}
+function initCharts() {
+  mkSparkline('spark1', [5,8,6,11,9,14,12,16,13,18], '#1a9c7a');
+  mkSparkline('spark2', [3,4,5,3,7,6,8,9,7,10], '#f97316');
+  mkSparkline('spark3', [12,15,14,18,16,21,19,24,22,26], '#3b82f6');
+  mkSparkline('rev-spark', [800,950,890,1100,1050,1200,1150,1270], '#1a9c7a');
+  mkSparkline('usr-spark', [200,250,230,290,270,320,310,346], '#1a9c7a');
+  mkSparkline('conv-spark', [70,75,72,80,78,83,82,85], '#1a9c7a');
+
+  const lineCtx = document.getElementById('lineChart');
+  if (lineCtx) new Chart(lineCtx, {
+    type: 'line',
+    data: {
+      labels: ['Dep 11','Dep 4','Dep 9','Dep 14','Dep 15','Dep 3','Dep 20'],
+      datasets: [
+        { label: 'Revenue', data: [5000,8000,6000,12000,9000,18000,16000], borderColor: '#f97316', backgroundColor: 'transparent', tension: 0.4, borderWidth: 2, pointRadius: 3 },
+        { label: 'Target', data: [8000,10000,8000,15000,11000,13000,18000], borderColor: '#1a9c7a', backgroundColor: 'transparent', tension: 0.4, borderWidth: 2, pointRadius: 3 },
+        { label: 'Baseline', data: [10000,10000,10000,10000,10000,15000,15000], borderColor: '#9ca3af', borderDash: [5,5], backgroundColor: 'transparent', tension: 0, borderWidth: 1.5, pointRadius: 0 }
+      ]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } }, scales: { y: { ticks: { font: { size: 10 } } }, x: { ticks: { font: { size: 10 } } } } }
+  });
+
+  const barCtx = document.getElementById('barChart');
+  if (barCtx) new Chart(barCtx, {
+    type: 'bar',
+    data: {
+      labels: ['North America','Europe','Asia','Total'],
+      datasets: [
+        { label: 'North America', data: [250,150,100,350], backgroundColor: '#1a9c7a' },
+        { label: 'Europe', data: [100,200,80,233], backgroundColor: '#f97316' },
+        { label: 'Asia', data: [80,100,180,144], backgroundColor: '#3b82f6' }
+      ]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } }, scales: { x: { stacked: true, ticks: { font: { size: 10 } } }, y: { stacked: true, ticks: { font: { size: 10 } } } } }
+  });
+
+  const pieCtx = document.getElementById('pieChart');
+  if (pieCtx) new Chart(pieCtx, {
+    type: 'doughnut',
+    data: { labels: ['Free','Pro','Enterprise'], datasets: [{ data: [30,35,35], backgroundColor: ['#1a9c7a','#f97316','#3b82f6'], borderWidth: 0 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, cutout: '60%' }
+  });
+
+  const topBarCtx = document.getElementById('topBarChart');
+  if (topBarCtx) new Chart(topBarCtx, {
+    type: 'bar',
+    data: { labels: ['Flo 1','Pro 2','Pro 3','Pito 4','ViK','Plib'], datasets: [{ data: [110,90,80,70,55,40], backgroundColor: '#1a9c7a', borderRadius: 4 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { font: { size: 9 } } }, y: { ticks: { font: { size: 9 } } } } }
+  });
+
+  const engageCtx = document.getElementById('engageChart');
+  if (engageCtx) new Chart(engageCtx, {
+    type: 'line',
+    data: {
+      labels: ['Jan 1','Feb 2','Feb 3','Apr 1','Jun1','Sep'],
+      datasets: [{ data: [20,40,35,60,55,80], borderColor: '#1a9c7a', backgroundColor: 'rgba(26,156,122,0.1)', fill: true, tension: 0.4, borderWidth: 2, pointRadius: 2 }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { font: { size: 9 } } }, y: { ticks: { font: { size: 9 } } } } }
+  });
+}
+</script>
+</body>
+</html>
